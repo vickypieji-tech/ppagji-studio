@@ -98,25 +98,37 @@ function statusClass(v) { return STATUS_CLASS[v] || 'st-todo'; }
 
 /* ---------------- 12월 수익 시드 (기존 기록 보존 + 1회 자동 병합) ---------------- */
 const FINANCE_CATEGORIES = ['대표실', '웨딩 계정', '베이비 계정', '블로그', '협업·광고', '신랑·신부 케어', '기타'];
-const FINANCE_SEED_BATCH = '2026-12-income-v1';
-const FINANCE_SEEDS = [
-  { id: 'seed-202612-sweding', type: 'income', date: '2026-12-04', title: '에스웨딩 시상금', amount: 150000, category: '웨딩 계정', memo: '' },
-  { id: 'seed-202612-thermometer', type: 'income', date: '2026-12-09', title: '체온계 광고비', amount: 200000, category: '협업·광고', memo: '베이비 계정 체온계 릴스' },
-  { id: 'seed-202612-ini', type: 'income', date: '2026-12-10', title: '아이니 월급', amount: 2901000, category: '대표실', memo: '' },
+/* 시드 묶음(배치)마다 마커가 따로 있다. 새 묶음은 기존 묶음이 이미 적용된 저장 데이터에도
+   한 번만 추가되고, 이미 적용된 묶음은 다시 건드리지 않는다. */
+const FINANCE_SEED_BATCHES = [
+  { marker: '2026-12-income-v1', seeds: [
+    { id: 'seed-202612-sweding', type: 'income', date: '2026-12-04', title: '에스웨딩 시상금', amount: 150000, category: '웨딩 계정', memo: '' },
+    { id: 'seed-202612-thermometer', type: 'income', date: '2026-12-09', title: '체온계 광고비', amount: 200000, category: '협업·광고', memo: '베이비 계정 체온계 릴스' },
+    { id: 'seed-202612-ini', type: 'income', date: '2026-12-10', title: '아이니 월급', amount: 2901000, category: '대표실', memo: '' },
+  ] },
+  { marker: '2026-12-income-v2', seeds: [
+    { id: 'seed-202612-sweding-salary', type: 'income', date: '2026-12-10', title: '에스웨딩 월급', amount: 5134912, category: '대표실', memo: '' },
+  ] },
 ];
+const FINANCE_SEEDS = FINANCE_SEED_BATCHES.flatMap(b => b.seeds);
+const FINANCE_SEED_MARKERS = FINANCE_SEED_BATCHES.map(b => b.marker);
 /* 아직 이 시드 묶음이 반영되지 않은 저장 데이터에만 1회 병합한다.
    appliedSeeds 마커는 사용자가 시드 항목을 지워도 남아 있어 다시 살아나지 않는다. */
 function applyFinanceSeeds(s) {
   if (!s) return false;
   if (!Array.isArray(s.appliedSeeds)) s.appliedSeeds = [];
-  if (s.appliedSeeds.includes(FINANCE_SEED_BATCH)) return false;
   if (!Array.isArray(s.finance)) s.finance = [];
-  FINANCE_SEEDS.forEach(seed => {
-    const already = s.finance.some(f => f && (f.id === seed.id || (f.date === seed.date && f.title === seed.title && num(f.amount) === seed.amount)));
-    if (!already) s.finance.push({ ...seed });
+  let changed = false;
+  FINANCE_SEED_BATCHES.forEach(batch => {
+    if (s.appliedSeeds.includes(batch.marker)) return;
+    batch.seeds.forEach(seed => {
+      const already = s.finance.some(f => f && (f.id === seed.id || (f.date === seed.date && f.title === seed.title && num(f.amount) === seed.amount)));
+      if (!already) s.finance.push({ ...seed });
+    });
+    s.appliedSeeds.push(batch.marker);
+    changed = true;
   });
-  s.appliedSeeds.push(FINANCE_SEED_BATCH);
-  return true;
+  return changed;
 }
 
 /* ---------------- 초기 데이터 ---------------- */
@@ -190,7 +202,7 @@ function initialData() {
         checklist: [{ id: uid('k'), text: '드투헤메 룰루 전화', done: false }] },
     ],
     finance: FINANCE_SEEDS.map(s => ({ ...s })),
-    appliedSeeds: [FINANCE_SEED_BATCH],
+    appliedSeeds: FINANCE_SEED_MARKERS.slice(),
     journal: [
       { id: uid('j'), date: '2026-12-19', text: '빡지 스튜디오 오픈 🎉 6개 부서 대시보드 세팅 완료' },
     ],
