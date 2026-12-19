@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>빡지 스튜디오</title>
+  <meta name="description" content="빡지 스튜디오 — 대표 빡지 · 비서 꺼벙이 · 6개 부서 대시보드" />
+  <meta name="theme-color" content="#FBF3E8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="빡지 스튜디오" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🏠</div>
+        <div class="brand-text">
+          <h1>빡지 스튜디오</h1>
+          <p class="subtitle">대표 빡지 · 비서 꺼벙이 · 6개 부서</p>
+        </div>
+      </div>
+      <button id="btnFinance" class="finance-btn" type="button">💰 순익·정산</button>
+    </header>
+
+    <section class="quick-links" aria-label="바로가기">
+      <a class="quick-link" href="https://www.instagram.com/ginapie_wedding/" target="_blank" rel="noopener">
+        <span class="dot dot-wedding"></span><span>웨딩 인스타</span><span class="arrow" aria-hidden="true">↗</span>
+      </a>
+      <a class="quick-link" href="https://www.instagram.com/ginapie_baby/" target="_blank" rel="noopener">
+        <span class="dot dot-baby"></span><span>베이비 인스타</span><span class="arrow" aria-hidden="true">↗</span>
+      </a>
+      <a class="quick-link" href="https://blog.naver.com/ginapie" target="_blank" rel="noopener">
+        <span class="dot dot-blog"></span><span>네이버 블로그</span><span class="arrow" aria-hidden="true">↗</span>
+      </a>
+      <a class="quick-link" href="https://vickypieji-tech.github.io/weaning-guide/" target="_blank" rel="noopener">
+        <span class="dot dot-weaning"></span><span>이유식 사이트</span><span class="arrow" aria-hidden="true">↗</span>
+      </a>
+    </section>
+
+    <button class="request-btn" id="btnRequest" type="button">
+      <span aria-hidden="true">🫧</span> 꺼벙이에게 요청 <span class="arrow" aria-hidden="true">↗</span>
+    </button>
+
+    <section class="map-card" aria-label="빡지 스튜디오 오피스 맵">
+      <div class="map-wrap" id="mapWrap">
+        <img src="assets/studio-office.png" width="1156" height="680" alt="빡지 스튜디오 6개 부서 아이소메트릭 오피스 일러스트" draggable="false" />
+      </div>
+    </section>
+
+    <nav class="tabs" id="tabs" aria-label="부서 탭"></nav>
+
+    <main id="panel" class="panel" aria-live="polite"></main>
+
+    <footer class="footer">
+      <div class="footer-note">🔒 기록은 이 기기 브라우저에만 저장돼요</div>
+      <div class="footer-actions">
+        <button type="button" class="ghost-btn" id="btnBackup">⬇️ 백업(JSON)</button>
+        <button type="button" class="ghost-btn" id="btnImport">⬆️ 불러오기</button>
+        <input type="file" id="fileImport" accept="application/json,.json" hidden />
+        <button type="button" class="ghost-btn danger" id="btnReset">🧹 초기화</button>
+      </div>
+    </footer>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h2 id="modalTitle"></h2>
+        <button type="button" class="icon-btn" id="modalClose" aria-label="닫기">✕</button>
+      </div>
+      <form id="modalForm" class="modal-body" novalidate></form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
