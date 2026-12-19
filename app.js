@@ -96,6 +96,29 @@ function safeUrl(u) {
 }
 function statusClass(v) { return STATUS_CLASS[v] || 'st-todo'; }
 
+/* ---------------- 12월 수익 시드 (기존 기록 보존 + 1회 자동 병합) ---------------- */
+const FINANCE_CATEGORIES = ['대표실', '웨딩 계정', '베이비 계정', '블로그', '협업·광고', '신랑·신부 케어', '기타'];
+const FINANCE_SEED_BATCH = '2026-12-income-v1';
+const FINANCE_SEEDS = [
+  { id: 'seed-202612-sweding', type: 'income', date: '2026-12-04', title: '에스웨딩 시상금', amount: 150000, category: '웨딩 계정', memo: '' },
+  { id: 'seed-202612-thermometer', type: 'income', date: '2026-12-09', title: '체온계 광고비', amount: 200000, category: '협업·광고', memo: '베이비 계정 체온계 릴스' },
+  { id: 'seed-202612-ini', type: 'income', date: '2026-12-10', title: '아이니 월급', amount: 2901000, category: '대표실', memo: '' },
+];
+/* 아직 이 시드 묶음이 반영되지 않은 저장 데이터에만 1회 병합한다.
+   appliedSeeds 마커는 사용자가 시드 항목을 지워도 남아 있어 다시 살아나지 않는다. */
+function applyFinanceSeeds(s) {
+  if (!s) return false;
+  if (!Array.isArray(s.appliedSeeds)) s.appliedSeeds = [];
+  if (s.appliedSeeds.includes(FINANCE_SEED_BATCH)) return false;
+  if (!Array.isArray(s.finance)) s.finance = [];
+  FINANCE_SEEDS.forEach(seed => {
+    const already = s.finance.some(f => f && (f.id === seed.id || (f.date === seed.date && f.title === seed.title && num(f.amount) === seed.amount)));
+    if (!already) s.finance.push({ ...seed });
+  });
+  s.appliedSeeds.push(FINANCE_SEED_BATCH);
+  return true;
+}
+
 /* ---------------- 초기 데이터 ---------------- */
 function initialData() {
   const U = (date, channel, title, memo) => ({ id: uid('u'), date, channel, title, memo: memo || '', done: false });
@@ -166,7 +189,8 @@ function initialData() {
       { id: uid('p'), name: '이가현님', stage: '진행중', memo: '드투헤메 룰루 전화 (12/18 10시 알림)',
         checklist: [{ id: uid('k'), text: '드투헤메 룰루 전화', done: false }] },
     ],
-    finance: [],
+    finance: FINANCE_SEEDS.map(s => ({ ...s })),
+    appliedSeeds: [FINANCE_SEED_BATCH],
     journal: [
       { id: uid('j'), date: '2026-12-19', text: '빡지 스튜디오 오픈 🎉 6개 부서 대시보드 세팅 완료' },
     ],
@@ -180,13 +204,18 @@ function mergeState(parsed) {
     out[k] = Array.isArray(parsed && parsed[k]) ? parsed[k] : base[k];
   });
   out.care = out.care.map(c => ({ ...c, checklist: Array.isArray(c.checklist) ? c.checklist : [] }));
+  out.appliedSeeds = Array.isArray(parsed && parsed.appliedSeeds) ? parsed.appliedSeeds.slice() : [];
   return out;
 }
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return initialData();
-    return mergeState(JSON.parse(raw));
+    const s = mergeState(JSON.parse(raw));
+    if (applyFinanceSeeds(s)) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch (e2) { /* storage full or blocked */ }
+    }
+    return s;
   } catch (e) {
     return initialData();
   }
@@ -583,7 +612,7 @@ function renderFinance() {
   const rowsHtml = rows.length ? rows.map(f => `<div class="fin-row">
       <span class="f-type ${f.type === 'income' ? 'income' : 'expense'}">${f.type === 'income' ? '수입' : '지출'}</span>
       <div class="f-main">
-        <div class="f-title">${esc(f.title)}</div>
+        <div class="f-title">${esc(f.title)}${f.category ? ` <span class="chip chip-soft">${esc(f.category)}</span>` : ''}</div>
         <div class="f-sub">${f.date ? dateLabel(f.date) : ''}${f.memo ? ' · ' + esc(f.memo) : ''}</div>
       </div>
       <span class="f-amount ${f.type === 'income' ? 'income' : 'expense'}">${f.type === 'income' ? '+' : '-'}${won(f.amount)}원</span>
@@ -874,7 +903,10 @@ function openFinanceModal(item) {
         { key: 'date', label: '날짜', type: 'date', required: true, value: item ? item.date : defaultDate },
       ] },
       { key: 'title', label: '항목', type: 'text', required: true, placeholder: '예: 광고 협찬금 / 소품 구입', value: item ? item.title : '' },
-      { key: 'amount', label: '금액 (원)', type: 'number', required: true, placeholder: '0', value: item ? item.amount : '' },
+      { type: 'row', fields: [
+        { key: 'category', label: '카테고리 · 부서', type: 'select', options: [{ value: '', label: '선택 없음' }, ...FINANCE_CATEGORIES], value: item ? (item.category || '') : '' },
+        { key: 'amount', label: '금액 (원)', type: 'number', required: true, placeholder: '0', value: item ? item.amount : '' },
+      ] },
       { key: 'memo', label: '메모', type: 'textarea', placeholder: '거래처·결제수단 등', value: item ? item.memo : '' },
     ],
     onSubmit(data) {
@@ -1061,6 +1093,7 @@ function importBackupFile(file) {
       if (!keys.some(k => Array.isArray(parsed[k]))) throw new Error('bad');
       if (!window.confirm('지금 기록을 백업 파일 내용으로 덮어쓸까요?')) return;
       state = mergeState(parsed);
+      applyFinanceSeeds(state);
       finMonthSel = null;
       saveState();
       updateMap(); updateTabs(); renderPanel();
